@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script-to-Video Animation Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            min-height: 100vh;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(78, 205, 196, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 16px;
+            color: #ffffff;
+            resize: vertical;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-recording {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52) !important;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(255, 107, 107, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+
+        #animationCanvas {
+            width: 100%;
+            height: 500px;
+            border-radius: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            background: #000;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #animationCanvas:hover {
+            border-color: rgba(78, 205, 196, 0.5);
+            transform: scale(1.02);
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status.playing {
+            background: rgba(78, 205, 196, 0.2);
+            color: #4ecdc4;
+        }
+
+        .status.recording {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .example {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-top: 10px;
+            border-left: 4px solid #4ecdc4;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                padding: 10px;
+                gap: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            #animationCanvas {
+                height: 300px;
+            }
+            
+            textarea {
+                height: 200px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Script-to-Video Generator</h1>
+        
+        <div class="left-panel">
+            <div class="panel">
+                <h2>📝 Write Your Script</h2>
+                <p>Format: <strong>Character: Dialogue</strong></p>
+                <textarea id="scriptInput" placeholder="Alice: Hello, how are you today?
+Bob: I'm doing great, thanks for asking!
+Alice: That's wonderful to hear!">Alice: Hello, how are you today?
+Bob: I'm doing great, thanks for asking!
+Alice: That's wonderful to hear!
+Bob: Want to go for a walk?
+Alice: Absolutely, let's go!</textarea>
+                <div class="example">
+                    Example:<br>
+                    Alice: Hello there!<br>
+                    Bob: Hi Alice, nice to see you!
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="controls">
+                    <button class="btn-primary" id="generateBtn">🎥 Generate Animation</button>
+                    <button class="btn-secondary" id="clearBtn">🗑️ Clear</button>
+                    <button class="btn-secondary" id="downloadBtn" disabled>💾 Download Video</button>
+                    <button class="btn-secondary" id="recordBtn" disabled>🔴 Record</button>
+                </div>
+                <div id="status" class="status"></div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <div class="panel">
+                <h2>🎞️ Animation Preview</h2>
+                <canvas id="animationCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AnimationGenerator {
+            constructor() {
+                this.canvas = document.getElementById('animationCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.scriptInput = document.getElementById('scriptInput');
+                this.generateBtn = document.getElementById('generateBtn');
+                this.clearBtn = document.getElementById('clearBtn');
+                this.downloadBtn = document.getElementById('downloadBtn');
+                this.recordBtn = document.getElementById('recordBtn');
+                this.status = document.getElementById('status');
+                
+                this.resizeCanvas();
+                this.parseScript();
+                this.setupEventListeners();
+                this.initAnimation();
+            }
+
+            resizeCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+                this.W = this.canvas.width;
+                this.H = this.canvas.height;
+            }
+
+            setupEventListeners() {
+                window.addEventListener('resize', () => this.resizeCanvas());
+                this.generateBtn.addEventListener('click', () => this.generate());
+                this.clearBtn.addEventListener('click', () => this.clear());
+                this.downloadBtn.addEventListener('click', () => this.downloadVideo());
+                this.recordBtn.addEventListener('click', () => this.toggleRecording());
+                this.canvas.addEventListener('click', () => {
+                    if (!this.isAnimating && this.scriptLines.length > 0) {
+                        this.generate();
+                    }
+                });
+            }
+
+            parseScript() {
+                const script = this.scriptInput.value.trim();
+                this.scriptLines = script.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0)
+                    .map(line => {
+                        const match = line.match(/^(.+?):\s*(.+)$/);
+                        return match ? { character: match[1].trim(), dialogue: match[2].trim() } : null;
+                    })
+                    .filter(Boolean);
+            }
+
+            initAnimation() {
+                this.time = 0;
+                this.currentLine = 0;
+                this.isAnimating = false;
+                this.animationId = null;
+                this.bounceOffset1 = 0;
+                this.bounceOffset2 = 0;
+                this.mouthOpen1 = false;
+                this.mouthOpen2 = false;
+                this.talkingChar = 0;
+                this.backgroundHue = 0;
+                
+                this.characters = [
+                    { x: this.W * 0.2, y: this.H * 0.6, color: '#ff6b6b', bouncePhase: 0 },
+                    { x: this.W * 0.7, y: this.H * 0.6, color: '#4ecdc4', bouncePhase: Math.PI }
+                ];
+
+                this.mediaRecorder = null;
+                this.recordedChunks = [];
+                this.isRecording = false;
+            }
+
+            generate() {
+                this.parseScript();
+                if (this.scriptLines.length === 0) {
+                    this.showStatus('Please write a script first!', 'error');
+                    return;
+                }
+
+                this.initAnimation();
+                this.isAnimating = true;
+                this.currentLine = 0;
+                this.time = 0;
+                this.updateUI();
+                this.animate();
+            }
+
+            clear() {
+                this.isAnimating = false;
+                cancelAnimationFrame(this.animationId);
+                this.ctx.clearRect(0, 0, this.W, this.H);
+                this.scriptInput.value = '';
+                this.currentLine = 0;
+                this.updateUI();
+                this.showStatus('Cleared!', 'info');
+            }
+
+            animate() {
+                if (!this.isAnimating) return;
+
+                this.update();
+                this.draw();
+                this.animationId = requestAnimationFrame(() => this.animate());
+            }
+
+            update() {
+                this.time += 1/60;
+                
+                // Update bounce
+                this.characters[0].bouncePhase += 0.1;
+                this.characters[1].bouncePhase += 0.09;
+                this.bounceOffset1 = Math.sin(this.characters[0].bouncePhase) * 8;
+                this.bounceOffset2 = Math.sin(this.characters[1].bouncePhase) * 8;
+
+                // Background animation
+                this.backgroundHue += 0.5;
+                if (this.backgroundHue > 360) this.backgroundHue = 0;
+
+                // Handle dialogue timing (2.5 seconds per line)
+                if (this.time > 2.5 && this.currentLine < this.scriptLines.length - 1) {
+                    this.currentLine++;
+                    this.time = 0;
+                    this.talkingChar = this.currentLine % 2;
+                } else if (this.time > 2.5 && this.currentLine >= this.scriptLines.length - 1) {
+                    this.isAnimating = false;
+                    this.updateUI();
+                    this.showStatus('Animation complete! 🎉', 'success');
+                }
+
+                // Mouth animation
+                if (this.talkingChar === 0) {
+                    this.mouthOpen1 = Math.sin(this.time * 10) > 0;
+                } else {
+                    this.mouthOpen2 = Math.sin(this.time * 10) > 0;
+                }
+            }
+
+            draw() {
+                // Clear canvas
+                this.ctx.fillStyle = `hsl(${this.backgroundHue}, 20%, 10%)`;
+                this.ctx.fillRect(0, 0, this.W, this.H);
+
+                // Draw background gradient
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.H);
+                gradient.addColorStop(0, `hsl(${this.backgroundHue}, 30%, 15%)`);
+                gradient.addColorStop(1, `hsl(${(this.backgroundHue + 60) % 360}, 25%, 8%)`);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.W, this.H);
+
+                // Draw characters
+                this.drawCharacter(0, this.bounceOffset1, this.mouthOpen1);
+                this.drawCharacter(1, this.bounceOffset2, this.mouthOpen2);
+
+                // Draw speech bubble
+                if (this.currentLine < this.scriptLines.length) {
+                    this.drawSpeechBubble();
+                }
+            }
+
+            drawCharacter(index, bounceOffset, mouthOpen) {
+                const char = this.characters[index];
+                const scale = 0.8;
+
+                this.ctx.save();
+                this.ctx.translate(char.x, char.y + bounceOffset);
+                this.ctx.scale(scale, scale);
+
+                // Body
+                this.ctx.fillStyle = this.characters[index].color;
+                this.ctx.beginPath();
+                this.ctx.ellipse(0, 40, 35, 60, 0, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Head
+                const headGradient = this.ctx.createRadialGradient(0, -20, 0, 0, -20, 40);
+                headGradient.addColorStop(0, '#ffeaa7');
+                headGradient.addColorStop(1, '#fdcb6e');
+                this.ctx.fillStyle = headGradient;
+                this.ctx.beginPath();
+                this.ctx.arc(0, -20, 35, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Eyes
+                this.ctx.fillStyle = '#2d3436';
+                this.ctx.beginPath();
+                this.ctx.arc(-12, -25, 6, 0, Math.PI * 2);
+                this.ctx.arc(12, -25, 6, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Pupils (follow mouse for fun)
+                const mouseX = (this.mouseX || this.W/2) / this.W * 24 - 12;
+                const mouseY = (this.mouseY || this.H/2) / this.H * -20 + 20;
+                this.ctx.fillStyle = '#74b9ff';
+                this.ctx.beginPath();
+                this.ctx.arc(-12 + mouseX * 0.3, -25 + mouseY * 0.3, 3, 0, Math.PI * 2);
+                this.ctx.arc(12 + mouseX * 0.3, -25 + mouseY * 0.3, 3, 0, Math.PI * 2);
+                this.ctx.fill();
+
+                // Mouth
+                this.ctx.strokeStyle = '#2d3436';
+                this.ctx.lineWidth = 4;
+                this.ctx.lineCap = 'round';
+                this.ctx.beginPath();
+                if (mouthOpen) {
+                    this.ctx.arc(0, -5, 8, 0, Math.PI);
+                } else {
+                    this.ctx.moveTo(-10, -2);
+                    this.ctx.lineTo(10, -2);
+                }
+                this.ctx.stroke();
+
+                // Arms
+                this.ctx.strokeStyle = '#ffeaa7';
+                this.ctx.lineWidth = 12;
+                this.ctx.lineCap = 'round';
+                this.ctx.beginPath();
+                this.ctx.moveTo(-25, 10);
+                this.ctx.lineTo(-45, 30);
+                this.ctx.moveTo(25, 10);
+                this.ctx.lineTo(45, 30);
+                this.ctx.stroke();
+
+                this.ctx.restore();
+            }
+
+            drawSpeechBubble() {
+                const line = this.scriptLines[this.currentLine];
+                const talkingCharIndex = this.currentLine % 2;
+                const char = this.characters[talkingCharIndex];
+                
+                const text = `${line.character}: ${line.dialogue}`;
+                this.ctx.font = 'bold 28px Arial';
+                this.ctx.textAlign = 'left';
+                const metrics = this.ctx.measureText(text);
+                const bubbleWidth = Math.min(metrics.width + 40, this.W * 0.6);
+                const bubbleHeight = 80;
+                const bubbleX = talkingCharIndex === 0 ? char.x - bubbleWidth/2 : char.x + 20;
+                const bubbleY = char.y - 120;
+
+                // Bubble background
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                this.ctx.beginPath();
+                this.ctx.moveTo(bubbleX + 20, bubbleY);
+                this.ctx.lineTo(bubbleX + bubbleWidth - 20, bubbleY);
+                this.ctx.quadraticCurveTo(bubbleX + bubbleWidth, bubbleY, bubbleX + bubbleWidth, bubbleY + 20);
+                this.ctx.lineTo(bubbleX + bubbleWidth, bubbleY + bubbleHeight - 20);
+                this.ctx.quadraticCurveTo(bubbleX + bubbleWidth, bubbleY + bubbleHeight, bubbleX + bubbleWidth - 20, bubbleY + bubbleHeight);
+                this.ctx.lineTo(bubbleX + 20, bubbleY + bubble
